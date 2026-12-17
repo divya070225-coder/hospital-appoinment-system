@@ -28,7 +28,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/register",
+        "https://hospital-appoinment-system-ksgq.onrender.com/api/auth/register",
         {
           method: "POST",
           headers: {
@@ -65,7 +65,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/login",
+        "https://hospital-appoinment-system-ksgq.onrender.com/api/auth/login",
         {
           method: "POST",
           headers: {
@@ -118,7 +118,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/appointments/book",
+        "https://hospital-appoinment-system-ksgq.onrender.com/api/appointments/book",
         {
           method: "POST",
           headers: {
@@ -148,7 +148,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/appointments/all"
+        "https://hospital-appoinment-system-ksgq.onrender.com/api/appointments/all"
       );
 
       const data = await response.json();
