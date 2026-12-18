@@ -1,4 +1,4 @@
- const express = require("express");
+const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
@@ -32,28 +32,19 @@ router.post("/register", async (req, res) => {
             patientName,
             email: email.trim().toLowerCase(),
             phone,
-            password: hashedPassword
+            password: hashedPassword,
+            role: "patient"
         });
 
         await user.save();
 
-        const token = jwt.sign(
-            { id: user._id },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        );
-
         res.status(201).json({
-            message: "Registration Successful!",
-            token
+            message: "Registration Successful!"
         });
 
     } catch (error) {
-        console.log("REGISTRATION ERROR:", error);
-
         res.status(500).json({
-            message: "Registration Failed",
-            error: error.message
+            message: "Registration Failed"
         });
     }
 });
@@ -63,30 +54,21 @@ router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({
-                message: "Email and Password are required"
-            });
-        }
-
         const user = await User.findOne({
             email: email.trim().toLowerCase()
         });
 
-        if (!user) {
-            return res.status(400).json({
-                message: "User not found"
+        if (!user || user.role !== "patient") {
+            return res.status(401).json({
+                message: "Invalid Login Details"
             });
         }
 
-        const isMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
+        const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
-            return res.status(400).json({
-                message: "Invalid Password"
+            return res.status(401).json({
+                message: "Invalid Login Details"
             });
         }
 
@@ -96,22 +78,77 @@ router.post("/login", async (req, res) => {
             { expiresIn: "1d" }
         );
 
-        res.status(200).json({
+        res.json({
             message: "Login Successful!",
             token,
             user: {
                 id: user._id,
                 patientName: user.patientName,
-                email: user.email
+                email: user.email,
+                role: user.role
             }
         });
 
     } catch (error) {
-        console.log("LOGIN ERROR:", error);
-
         res.status(500).json({
-            message: "Login Failed",
-            error: error.message
+            message: "Login Failed"
+        });
+    }
+});
+
+// Separate Admin Login
+router.post("/admin-login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and Password Required"
+            });
+        }
+
+        const admin = await User.findOne({
+            email: email.trim().toLowerCase(),
+            role: "admin"
+        });
+
+        if (!admin) {
+            return res.status(401).json({
+                message: "Admin Account Not Found"
+            });
+        }
+
+        const isMatch = await bcrypt.compare(
+            password,
+            admin.password
+        );
+
+        if (!isMatch) {
+            return res.status(401).json({
+                message: "Invalid Admin Password"
+            });
+        }
+
+        const token = jwt.sign(
+            { id: admin._id },
+            process.env.JWT_SECRET,
+            { expiresIn: "1d" }
+        );
+
+        res.json({
+            message: "Admin Login Successful",
+            token,
+            user: {
+                id: admin._id,
+                patientName: admin.patientName,
+                email: admin.email,
+                role: admin.role
+            }
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Admin Login Failed"
         });
     }
 });

@@ -1,82 +1,68 @@
 import { useState } from "react";
 import "./App.css";
 
+const API = "https://hospital-appoinment-system-ksgq.onrender.com";
+
 function App() {
   const [appointments, setAppointments] = useState([]);
-  const [showAdmin, setShowAdmin] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [page, setPage] = useState("home");
   const [user, setUser] = useState(null);
+  const [admin, setAdmin] = useState(null);
 
-  // Register
+  // Patient Registration
   const handleRegister = async (e) => {
     e.preventDefault();
 
     const form = e.target;
 
-    const patientName = form.patientName.value;
-    const email = form.email.value;
-    const phone = form.phone.value;
-    const password = form.password.value;
-    const confirmPassword = form.confirmPassword.value;
-
-    if (password !== confirmPassword) {
+    if (form.password.value !== form.confirmPassword.value) {
       alert("Passwords do not match!");
       return;
     }
 
     try {
-      const response = await fetch(
-        "https://hospital-appoinment-system-ksgq.onrender.com/api/auth/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            patientName,
-            email,
-            phone,
-            password
-          })
-        }
-      );
+      const response = await fetch(`${API}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientName: form.patientName.value,
+          email: form.email.value,
+          phone: form.phone.value,
+          password: form.password.value
+        })
+      });
 
       const data = await response.json();
 
       if (response.ok) {
-        alert("Registration Successful! Please Login.");
+        alert("Registration Successful!");
         form.reset();
         setPage("login");
       } else {
         alert(data.message || "Registration Failed!");
       }
-    } catch (error) {
+    } catch {
       alert("Server Connection Failed!");
     }
   };
 
-  // Login
+  // Patient Login
   const handleLogin = async (e) => {
     e.preventDefault();
 
     const form = e.target;
 
     try {
-      const response = await fetch(
-        "https://hospital-appoinment-system-ksgq.onrender.com/api/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            email: form.email.value,
-            password: form.password.value
-          })
-        }
-      );
+      const response = await fetch(`${API}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.email.value,
+          password: form.password.value
+        })
+      });
 
       const data = await response.json();
 
@@ -85,21 +71,99 @@ function App() {
         setUser(data.user);
         setPage("dashboard");
         form.reset();
-        alert("Login Successful!");
+        alert("Patient Login Successful!");
       } else {
         alert(data.message || "Login Failed!");
       }
-    } catch (error) {
+    } catch {
       alert("Server Connection Failed!");
     }
   };
 
-  // Logout
+  // Admin Login
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+
+    const form = e.target;
+
+    try {
+      const response = await fetch(`${API}/api/auth/admin-login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.email.value,
+          password: form.password.value
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem("adminToken", data.token);
+        setAdmin(data.user);
+        form.reset();
+        alert("Admin Login Successful!");
+        setPage("adminDashboard");
+        loadAppointments(data.token);
+      } else {
+        alert(data.message || "Admin Login Failed!");
+      }
+    } catch {
+      alert("Server Connection Failed!");
+    }
+  };
+
+  // Load Appointments
+  const loadAppointments = async (token) => {
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API}/api/appointments/all`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setAppointments(data);
+      } else {
+        alert(data.message || "Unable to Load Appointments!");
+      }
+    } catch {
+      alert("Server Connection Failed!");
+    }
+
+    setLoading(false);
+  };
+
+  // Refresh Admin Appointments
+  const viewAppointments = () => {
+    const token = localStorage.getItem("adminToken");
+
+    if (token) {
+      loadAppointments(token);
+    } else {
+      setPage("adminLogin");
+    }
+  };
+
+  // Patient Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
     setUser(null);
     setPage("home");
     alert("Logged Out Successfully!");
+  };
+
+  // Admin Logout
+  const handleAdminLogout = () => {
+    localStorage.removeItem("adminToken");
+    setAdmin(null);
+    setAppointments([]);
+    setPage("home");
+    alert("Admin Logged Out Successfully!");
   };
 
   // Book Appointment
@@ -117,76 +181,54 @@ function App() {
     };
 
     try {
-      const response = await fetch(
-        "https://hospital-appoinment-system-ksgq.onrender.com/api/appointments/book",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(appointmentData)
-        }
-      );
+      const response = await fetch(`${API}/api/appointments/book`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appointmentData)
+      });
 
       const data = await response.json();
 
       if (response.ok) {
-        alert("Appointment Booked Successfully!");
         form.reset();
+        setPage("success");
       } else {
         alert(data.message || "Booking Failed!");
       }
-    } catch (error) {
+    } catch {
       alert("Server Connection Failed!");
     }
-  };
-
-  // View All Appointments
-  const viewAppointments = async () => {
-    setShowAdmin(true);
-    setLoading(true);
-
-    try {
-      const response = await fetch(
-        "https://hospital-appoinment-system-ksgq.onrender.com/api/appointments/all"
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setAppointments(data);
-      } else {
-        alert("Unable to Load Appointments!");
-      }
-    } catch (error) {
-      alert("Server Connection Failed!");
-    }
-
-    setLoading(false);
   };
 
   return (
     <div className="app">
 
+      {/* Navigation */}
       <nav className="navbar">
-        <h2>🏥 MediCare</h2>
+        <h2 onClick={() => setPage("home")}>🏥 MediCare</h2>
 
         <div>
-          <a href="#home">Home</a>
-          <a href="#about">About</a>
-          <a href="#appointment">Appointment</a>
+          <button onClick={() => setPage("home")}>Home</button>
 
-          {!user ? (
+          <button onClick={() => setPage("about")}>About</button>
+
+          {!user && !admin && (
             <>
               <button onClick={() => setPage("register")}>
                 Register
               </button>
 
               <button onClick={() => setPage("login")}>
-                Login
+                Patient Login
+              </button>
+
+              <button onClick={() => setPage("adminLogin")}>
+                Admin Login
               </button>
             </>
-          ) : (
+          )}
+
+          {user && (
             <>
               <button onClick={() => setPage("dashboard")}>
                 Dashboard
@@ -198,73 +240,69 @@ function App() {
             </>
           )}
 
-          <button onClick={viewAppointments}>
-            Admin
-          </button>
+          {admin && (
+            <>
+              <button onClick={() => setPage("adminDashboard")}>
+                Admin Dashboard
+              </button>
+
+              <button onClick={handleAdminLogout}>
+                Admin Logout
+              </button>
+            </>
+          )}
         </div>
       </nav>
 
+      {/* Home */}
       {page === "home" && (
-        <>
-          <section className="hero" id="home">
-            <h1>Welcome to MediCare Hospital</h1>
-            <h2>Your Health, Our Priority</h2>
+        <section className="hero">
+          <h1>Welcome to MediCare Hospital</h1>
+          <h2>Your Health, Our Priority</h2>
 
-            <p>
-              Quality Healthcare Services for Everyone.
-              Book Your Doctor Appointment Easily.
-            </p>
+          <p>
+            Quality Healthcare Services for Everyone.
+            Book Your Doctor Appointment Easily.
+          </p>
 
-            <button onClick={() => setPage("register")}>
-              Get Started
-            </button>
-          </section>
-
-          <section className="services" id="about">
-            <h2>Our Services</h2>
-
-            <div className="cards">
-              <div className="card">
-                <h3>🩺 General Checkup</h3>
-                <p>Complete health checkup services.</p>
-              </div>
-
-              <div className="card">
-                <h3>❤️ Cardiology</h3>
-                <p>Expert heart care and treatment.</p>
-              </div>
-
-              <div className="card">
-                <h3>👨‍⚕️ Expert Doctors</h3>
-                <p>Experienced doctors for your health.</p>
-              </div>
-            </div>
-          </section>
-        </>
+          <button onClick={() => setPage("register")}>
+            Get Started
+          </button>
+        </section>
       )}
 
+      {/* About */}
+      {page === "about" && (
+        <section className="appointment">
+          <h2>About MediCare Hospital</h2>
+          <p>
+            MediCare Hospital provides quality healthcare services
+            with experienced doctors and modern facilities.
+          </p>
+
+          <h3>Our Services</h3>
+          <p>🩺 General Checkup</p>
+          <p>❤️ Cardiology</p>
+          <p>👨‍⚕️ Expert Doctors</p>
+          <p>🧠 Neurology</p>
+          <p>🦴 Orthopedics</p>
+        </section>
+      )}
+
+      {/* Patient Registration */}
       {page === "register" && (
         <section className="appointment">
           <h2>Patient Registration</h2>
 
           <form onSubmit={handleRegister}>
-            <input
-              name="patientName"
-              placeholder="Enter Full Name"
-              required
-            />
+            <input name="patientName" placeholder="Full Name" required />
 
-            <input
-              name="email"
-              type="email"
-              placeholder="Enter Email"
-              required
-            />
+            <input name="email" type="email" placeholder="Email" required />
 
             <input
               name="phone"
               type="tel"
-              placeholder="Enter Phone Number"
+              placeholder="Phone Number"
               pattern="[0-9]{10}"
               maxLength="10"
               required
@@ -290,30 +328,24 @@ function App() {
           </form>
 
           <p>
-            Already have an account?
-            <button onClick={() => setPage("login")}>
-              Login
-            </button>
+            Already Registered?
+            <button onClick={() => setPage("login")}>Login</button>
           </p>
         </section>
       )}
 
+      {/* Patient Login */}
       {page === "login" && (
         <section className="appointment">
           <h2>Patient Login</h2>
 
           <form onSubmit={handleLogin}>
-            <input
-              name="email"
-              type="email"
-              placeholder="Enter Email"
-              required
-            />
+            <input name="email" type="email" placeholder="Email" required />
 
             <input
               name="password"
               type="password"
-              placeholder="Enter Password"
+              placeholder="Password"
               required
             />
 
@@ -321,18 +353,45 @@ function App() {
           </form>
 
           <p>
-            Don't have an account?
-            <button onClick={() => setPage("register")}>
-              Register
-            </button>
+            New Patient?
+            <button onClick={() => setPage("register")}>Register</button>
           </p>
         </section>
       )}
 
+      {/* Admin Login */}
+      {page === "adminLogin" && (
+        <section className="appointment">
+          <h2>🏥 Admin Login</h2>
+
+          <form onSubmit={handleAdminLogin}>
+            <input
+              name="email"
+              type="email"
+              placeholder="Admin Email"
+              required
+            />
+
+            <input
+              name="password"
+              type="password"
+              placeholder="Admin Password"
+              required
+            />
+
+            <button type="submit">Admin Login</button>
+          </form>
+
+          <button onClick={() => setPage("home")}>
+            Back to Home
+          </button>
+        </section>
+      )}
+
+      {/* Patient Dashboard */}
       {page === "dashboard" && user && (
         <section className="appointment">
           <h2>Welcome, {user.patientName}!</h2>
-
           <h3>Patient Dashboard</h3>
 
           <p>Email: {user.email}</p>
@@ -347,25 +406,20 @@ function App() {
         </section>
       )}
 
+      {/* Appointment Booking */}
       {page === "booking" && user && (
-        <section className="appointment" id="appointment">
+        <section className="appointment">
           <h2>Book Your Appointment</h2>
 
           <form onSubmit={handleSubmit}>
-            <input
-              value={user.patientName}
-              readOnly
-            />
+            <input value={user.patientName} readOnly />
 
-            <input
-              value={user.email}
-              readOnly
-            />
+            <input value={user.email} readOnly />
 
             <input
               type="tel"
               name="phone"
-              placeholder="Enter Phone Number"
+              placeholder="Phone Number"
               pattern="[0-9]{10}"
               maxLength="10"
               required
@@ -381,17 +435,32 @@ function App() {
 
             <input type="date" name="date" required />
 
-            <button type="submit">
-              Confirm Appointment
-            </button>
+            <button type="submit">Confirm Appointment</button>
           </form>
         </section>
       )}
 
-      {showAdmin && (
-        <section className="appointment" id="admin">
-          <h2>🏥 Admin Panel</h2>
-          <h3>All Appointments</h3>
+      {/* Appointment Success */}
+      {page === "success" && (
+        <section className="appointment">
+          <h2>✅ Appointment Booked Successfully!</h2>
+
+          <p>Thank you for choosing MediCare Hospital.</p>
+
+          <button onClick={() => setPage("dashboard")}>
+            Back to Dashboard
+          </button>
+        </section>
+      )}
+
+      {/* Admin Dashboard */}
+      {page === "adminDashboard" && admin && (
+        <section className="appointment">
+          <h2>🏥 Admin Dashboard</h2>
+
+          <h3>Welcome, {admin.patientName || "Admin"}!</h3>
+
+          <p>All Patient Appointments</p>
 
           <button onClick={viewAppointments}>
             Refresh Appointments
@@ -428,9 +497,14 @@ function App() {
               </table>
             </div>
           )}
+
+          <button onClick={handleAdminLogout}>
+            Logout
+          </button>
         </section>
       )}
 
+      {/* Footer */}
       <footer>
         <h3>🏥 MediCare Hospital</h3>
         <p>Your Health, Our Priority.</p>

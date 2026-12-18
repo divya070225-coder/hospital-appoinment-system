@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const Appointment = require("../models/Appointment");
+const { verifyToken, adminOnly } = require("../middleware/authMiddleware");
 
 // Book Appointment
 router.post("/book", async (req, res) => {
@@ -23,10 +24,10 @@ router.post("/book", async (req, res) => {
     }
 });
 
-// Get All Appointments
-router.get("/all", async (req, res) => {
+// Admin Only - Get All Appointments
+router.get("/all", verifyToken, adminOnly, async (req, res) => {
     try {
-        const appointments = await Appointment.find();
+        const appointments = await Appointment.find().sort({ _id: -1 });
 
         res.status(200).json(appointments);
 
