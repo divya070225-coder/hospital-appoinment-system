@@ -201,7 +201,7 @@ function App() {
   };
 
   return (
-    <div className="app">
+    <div>
 
       {/* Navigation */}
       <nav className="navbar">
@@ -445,7 +445,32 @@ function App() {
         <section className="appointment">
           <h2>✅ Appointment Booked Successfully!</h2>
 
-          <p>Thank you for choosing MediCare Hospital.</p>
+          <div className="confirmation-letter">
+            <h3>Dear Patient,</h3>
+
+            <p>
+              Thank you for choosing MediCare Hospital.
+              Your appointment has been successfully booked.
+            </p>
+
+            <h3>Important Instructions:</h3>
+
+            <ol>
+              <li>
+                Your Token Number, Doctor Name, and Appointment Time
+                will be sent to your registered email ID or mobile number.
+              </li>
+
+              <li>
+                Please bring your previous medical reports
+                when you visit the hospital.
+              </li>
+            </ol>
+
+            <p>Thank you!</p>
+
+            <h4>Team MediCare Hospital ❤️</h4>
+          </div>
 
           <button onClick={() => setPage("dashboard")}>
             Back to Dashboard
