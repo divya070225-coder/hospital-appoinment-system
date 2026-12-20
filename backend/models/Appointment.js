@@ -1,29 +1,65 @@
 const mongoose = require("mongoose");
 
 const appointmentSchema = new mongoose.Schema({
+
     patientName: {
         type: String,
         required: true
     },
+
     email: {
         type: String,
         required: true
     },
+
     phone: {
         type: String,
         required: true
     },
+
     doctor: {
         type: String,
-        required: true
+        default: ""
     },
+
+    doctorName: {
+        type: String,
+        default: ""
+    },
+
+    department: {
+        type: String,
+        default: ""
+    },
+
     date: {
         type: String,
-        required: true
+        default: ""
     },
+
+    time: {
+        type: String,
+        default: ""
+    },
+
+    appointmentTime: {
+        type: String,
+        default: ""
+    },
+
+    tokenNumber: {
+        type: String,
+        default: "Pending"
+    },
+
     message: {
-        type: String
+        type: String,
+        default: ""
     }
+
+}, {
+    timestamps: true,
+    strict: false
 });
 
 module.exports = mongoose.model("Appointment", appointmentSchema);

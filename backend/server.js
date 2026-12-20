@@ -4,6 +4,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const app = express();
+console.log("RUNNING BACKEND FILE:", __filename);
 
 app.use(cors());
 app.use(express.json());
