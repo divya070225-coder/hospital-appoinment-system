@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./App.css";
 
-const API = "http://localhost:5000";
+const API = "https://hospital-appoinment-system-3.onrender.com";
 
 const doctorDetails = {
   "General Medicine": "Dr. Arun Kumar",
